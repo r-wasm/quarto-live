@@ -1,0 +1,30 @@
+---
+format: live-html
+title: Localisation
+subtitle: Démonstration en français de l'interface des blocs de code interactifs
+engine: knitr
+lang: fr
+toc: false
+sidebar: false
+---
+
+{{< include ../_extensions/live/_knitr.qmd >}}
+
+Cette page est rendue avec `lang: fr`. Les boutons et la légende de l'exercice ci-dessous sont donc en français.
+
+```{webr}
+#| exercise: ex1
+1 + 1
+```
+
+::: { .hint exercise="ex1" }
+Essayez `2 + 2`.
+:::
+
+::: { .solution exercise="ex1" }
+```r
+2 + 2
+```
+:::
+
+[Retour à la page « Localisation » de la documentation, en anglais](localisation.qmd)
