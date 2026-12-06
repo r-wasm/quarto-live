@@ -4,7 +4,6 @@ title: Localisation
 subtitle: Translating the interface of interactive code blocks and exercises
 engine: knitr
 toc: true
-lang: fr
 ---
 
 {{< include ../_extensions/live/_knitr.qmd >}}
@@ -20,22 +19,7 @@ lang: fr
 ---
 ````
 
-This page is rendered with `lang: fr`, so the code block below has French buttons:
-
-```{webr}
-#| exercise: ex1
-1 + 1
-```
-
-::: { .hint exercise="ex1" }
-Essayez `2 + 2`.
-:::
-
-::: { .solution exercise="ex1" }
-```r
-2 + 2
-```
-:::
+The [French demonstration page](localisation-fr.qmd) is rendered with `lang: fr`, so its exercise has French buttons and a French caption. The demonstration is a separate page, written entirely in French, so that each page declares a single language and screen readers pronounce both correctly.
 
 Regional language tags such as `fr-CA` fall back to the base language. A language with no translation falls back to English.
 
