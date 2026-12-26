@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Start Over regression test</title>
+<pre id="result">Running</pre>
+<script type="module">
+  import { WebRExerciseEditor, PyodideExerciseEditor } from "../../_extensions/live/resources/live-runtime.js";
+
+  function click(root, label) {
+    const buttons = root.querySelectorAll(`[aria-label="${label}"]`);
+    if (buttons.length !== 1) throw Error(`Expected one ${label}, got ${buttons.length}`);
+    buttons[0].click();
+  }
+
+  function check(root, expected) {
+    const visible = [...root.querySelectorAll("[data-exercise]:not(.d-none)")];
+    const actual = visible.map(node => node.textContent).join(",");
+    if (actual !== expected) throw Error(`Expected [${expected}], got [${actual}]`);
+  }
+
+  function exercise(Editor, id, tabbed) {
+    const root = document.body.appendChild(document.createElement("section"));
+    root.innerHTML = `
+      <div id="${id}-hints">
+        <div class="exercise-hint d-none" data-exercise="${id}">First</div>
+        <div class="exercise-hint d-none" data-exercise="${id}">Second</div>
+      </div>
+      <div id="${id}-solutions">
+        <div class="exercise-solution d-none" data-exercise="${id}">Answer</div>
+      </div>`;
+    if (tabbed) for (const panel of root.children) panel.id = "tabset-" + panel.id;
+    const editor = new Editor(new Promise(() => {}), "1 + 2", { exercise: id, id });
+    root.prepend(editor.container);
+    return root;
+  }
+
+  const inline = exercise(WebRExerciseEditor, "inline", false);
+  const tabs = exercise(PyodideExerciseEditor, "tabs", true);
+  click(tabs, "Show Hint");
+  for (const root of [inline, tabs]) {
+    click(root, "Start Over");
+    check(root, "");
+    click(root, "Show Hint");
+    check(root, "First");
+    click(root, "Start Over");
+    check(root, "");
+    for (let i = 0; i < 2; i++) {
+      click(root, "Show Hint");
+      click(root, "Next Hint");
+      check(root, "Second");
+      click(root, "Show Solution");
+      check(root, root === tabs ? "Second,Answer" : "Answer");
+      click(root, "Start Over");
+      check(root, "");
+    }
+    if (root === inline) check(tabs, "First");
+  }
+  document.querySelector("#result").textContent = "PASS";
+</script>
