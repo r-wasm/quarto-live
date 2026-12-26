@@ -96,6 +96,8 @@ abstract class ExerciseEditor {
   indicator: Indicator;
   completionMethods: Promise<ExerciseCompletionMethods>;
 
+  private resetReveals: (() => void)[] = [];
+
   abstract languageExtensions(): Extension[];
 
   constructor(code: string, options: ExerciseOptions) {
@@ -277,6 +279,19 @@ abstract class ExerciseEditor {
     });
   }
 
+  // Reveal buttons replace or remove themselves as the learner progresses.
+  // Keep the first button and its handlers so Start Over can replay the chain.
+  appendRevealButton(group: HTMLElement, button: ExerciseButton) {
+    const previous = group.lastElementChild;
+    group.appendChild(button);
+    this.resetReveals.push(() => {
+      const current = previous ? previous.nextElementSibling : group.firstElementChild;
+      if (current === button) return;
+      if (current) current.replaceWith(button);
+      else group.appendChild(button);
+    });
+  }
+
   renderHintsTabset(hints: NodeListOf<Element>, solutions: NodeListOf<Element>): null {
     // Return nothing but with a side effect:
     //   Add reveal buttons to the top of applicable tabset panes
@@ -302,7 +317,7 @@ abstract class ExerciseEditor {
       const innerHints = panel.querySelectorAll(
         `.exercise-hint[data-exercise="${this.options.exercise}"]`
       );
-      header.appendChild(this.renderHintButton(innerHints, null));
+      this.appendRevealButton(header, this.renderHintButton(innerHints, null));
       panel.prepend(header);
     })
 
@@ -312,7 +327,7 @@ abstract class ExerciseEditor {
       const innerSolutions = panel.querySelectorAll(
         `.exercise-solution[data-exercise="${this.options.exercise}"]`
       );
-      header.appendChild(this.renderSolutionButton(innerSolutions, null));
+      this.appendRevealButton(header, this.renderSolutionButton(innerSolutions, null));
       panel.prepend(header);
     })
     return null;
@@ -325,6 +340,11 @@ abstract class ExerciseEditor {
     const solutions = document.querySelectorAll(
       `.d-none.exercise-solution[data-exercise="${this.options.exercise}"]`
     );
+
+    this.resetReveals.push(() => {
+      hints.forEach(hint => hint.classList.add("d-none"));
+      solutions.forEach(solution => solution.classList.add("d-none"));
+    });
 
     const inTabPane = Array.from(hints).some((hint) =>
       hint.parentElement.id.includes('tabset-')
@@ -373,6 +393,8 @@ abstract class ExerciseEditor {
         icon: "arrow-repeat",
         className: "btn-outline-dark",
         onclick: () => {
+          this.resetReveals.forEach(reset => reset());
+
           // Reset code block contents to initial value
           this.view.dispatch({
             changes: {
@@ -394,10 +416,10 @@ abstract class ExerciseEditor {
     }
 
     const hintsButton = this.renderHints();
-    if (hintsButton) leftButtons.push(hintsButton);
-
-    if (leftButtons.length > 0) {
-      left.appendChild(this.renderButtonGroup(leftButtons));
+    if (leftButtons.length > 0 || hintsButton) {
+      const group = this.renderButtonGroup(leftButtons);
+      if (hintsButton) this.appendRevealButton(group, hintsButton);
+      left.appendChild(group);
     }
     header.appendChild(left);
 
